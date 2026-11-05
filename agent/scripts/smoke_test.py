@@ -10,7 +10,7 @@ async def main():
             await ws.send(json.dumps(req))
             return json.loads(await ws.recv())
 
-        r = await call(id=1, cmd="reset", seed=1, mode="visible_only")
+        r = await call(id=1, cmd="reset", seed=2, mode="visible_only")
         print("\n".join(r["observation"]["map"]))
 
         for i, d in enumerate(["up", "up", "right", "right", "right"], start=2):

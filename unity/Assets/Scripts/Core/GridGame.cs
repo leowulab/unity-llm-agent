@@ -117,7 +117,6 @@ namespace GridGame.Core
             Player = next;
             RevealAround(Player);   // Step 2
             StepsLeft--;
-            StepsLeft--;
             StepsUsed++;
 
             var result = new MoveResult { Success = true, Event = "moved", Message = $"Moved {dir}." };
