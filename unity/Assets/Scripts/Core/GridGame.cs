@@ -20,6 +20,8 @@ namespace GridGame.Core
         public bool[,] Explored { get; private set; }
         private readonly int _maxSteps;
 
+        public int MaxSteps => _maxSteps;
+
         public GridGame(int width, int height, int maxSteps, int seed, int visionRadius = 2)
         {
             Width = width;
@@ -50,12 +52,13 @@ namespace GridGame.Core
             // 2. Outer walls, inner floor *隨機內牆(約 15%)
             for (int x = 1; x < Width - 1; x++)
                 for (int y = 1; y < Height - 1; y++)
-                    if (rng.NextDouble() < 0.15) Tiles[x, y] = TileType.Wall;
+                    if (rng.NextDouble() < 0.3) Tiles[x, y] = TileType.Wall;
 
             // 3. Player starts at bottom-left, exit at top-right; ensure both cells are empty *玩家起點固定左下,出口固定右上,並確保這兩格是空的
             Player = new Vec2Int(1, 1);
             Tiles[1, 1] = TileType.Floor;
-            var exit = new Vec2Int(Width - 2, Height - 2);
+            //var exit = new Vec2Int(Width - 2, Height - 2); // The exit is located at upper right corner
+            var exit = new Vec2Int(1, Height - 2); // The exit is located at upper left corner
             Tiles[exit.x, exit.y] = TileType.Exit;
 
             // 4. Randomly place coins (~10% of floor tiles) *隨機放金幣(約 10% 的地板) 
@@ -145,6 +148,65 @@ namespace GridGame.Core
             return result;
         }
 
+        public void SetVisionRadius(int radius) { VisionRadius = radius; }
 
+        /// Load a hand-drawn level. Returns null on success, or an error message on failure (game state is unchanged on failure).
+        public string LoadLevel(string[] rows, int maxSteps)
+        {
+            if (rows == null || rows.Length != Height)
+                return $"level must have exactly {Height} rows (the first row is y={Height - 1}).";
+            if (maxSteps < 1) return "max_steps must be >= 1.";
+
+            var tiles = new TileType[Width, Height];
+            Vec2Int? start = null, exit = null;
+            int coins = 0;
+
+            for (int row = 0; row < Height; row++)
+            {
+                string line = rows[row];
+                if (line == null || line.Length != Width)
+                    return $"row {row} must be exactly {Width} characters.";
+                int y = Height - 1 - row;   // The first row is the top
+
+                for (int x = 0; x < Width; x++)
+                {
+                    char ch = line[x];
+                    bool border = x == 0 || y == 0 || x == Width - 1 || y == Height - 1;
+                    if (border && ch != '#') return $"border tile ({x},{y}) must be '#'.";
+
+                    switch (ch)
+                    {
+                        case '#': tiles[x, y] = TileType.Wall; break;
+                        case '.': tiles[x, y] = TileType.Floor; break;
+                        case 'C': tiles[x, y] = TileType.Coin; coins++; break;
+                        case 'E':
+                            if (exit.HasValue) return "level has more than one 'E'.";
+                            tiles[x, y] = TileType.Exit;
+                            exit = new Vec2Int(x, y);
+                            break;
+                        case 'S':
+                            if (start.HasValue) return "level has more than one 'S'.";
+                            tiles[x, y] = TileType.Floor;
+                            start = new Vec2Int(x, y);
+                            break;
+                        default:
+                            return $"unknown character '{ch}' at ({x},{y}). Allowed: # . C S E";
+                    }
+                }
+            }
+            if (!start.HasValue) return "level needs exactly one 'S'.";
+            if (!exit.HasValue) return "level needs exactly one 'E'.";
+
+            Tiles = tiles;
+            Player = start.Value;
+            TotalCoins = coins;
+            CoinsCollected = 0;
+            StepsLeft = maxSteps;
+            StepsUsed = 0;
+            Status = GameStatus.Playing;
+            Explored = new bool[Width, Height];
+            RevealAround(Player);
+            return null;
+        }
     }
 }

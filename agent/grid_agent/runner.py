@@ -31,6 +31,8 @@ class EpisodeResult:
     output_tokens: int = 0
     seconds: float = 0.0
     error: str | None = None
+    total_coins: int = 0
+    max_steps: int = 0
 
 
 def _say(verbose: bool, text: str) -> None:
@@ -55,12 +57,17 @@ def run_episode(
 ) -> EpisodeResult:
     started = time.time()
     result = EpisodeResult(model=model, seed=seed, mode=mode)
-    system = build_system_prompt(mode, vision_radius, include_strategy_hint)
+    system = ""
     turns_log: list[dict] = []
     obs: dict | None = None
 
     try:
-        obs = game.reset(seed=seed, mode=mode)["observation"]
+        reset = game.reset(seed=seed, mode=mode)
+        obs = reset["observation"]
+        vision_radius = reset.get("vision_radius", vision_radius)
+        result.total_coins = reset.get("total_coins", 0)
+        result.max_steps = reset.get("max_steps", 0)
+        system = build_system_prompt(mode, vision_radius, include_strategy_hint)
         messages: list[dict] = [{
             "role": "user",
             "content": "The game has started. Current state:\n" + format_observation(obs),
@@ -145,6 +152,16 @@ def run_episode(
 
                 event = raw.get("event") if raw else "error"
                 p = obs["player"]
+                entry["tool_calls"].append({
+                    "name": tu.name,
+                    "input": tu.input,
+                    "result": outcome.text,
+                    "is_error": outcome.is_error,
+                    "event": event,
+                    "pos": [p["x"], p["y"]],
+                    "steps_left": obs["steps_left"],
+                    "coins": obs["coins_collected"],
+                })
                 _say(verbose,
                      f"          -> {tu.name}({tu.input.get('direction', '')}) => {event} | "
                      f"pos=({p['x']},{p['y']}) coins={obs['coins_collected']} steps_left={obs['steps_left']}")

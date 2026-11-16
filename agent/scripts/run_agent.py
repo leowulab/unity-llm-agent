@@ -39,7 +39,7 @@ def main() -> None:
             out_dir=args.out_dir,
         )
 
-    print(
+    print( #/{r.total_coins}
         f"\nRESULT: {r.status} | coins={r.coins} steps={r.steps_used} turns={r.turns} "
         f"wall_bumps={r.wall_bumps} invalid={r.invalid_calls} | "
         f"tokens in={r.input_tokens} out={r.output_tokens} | {r.seconds}s"

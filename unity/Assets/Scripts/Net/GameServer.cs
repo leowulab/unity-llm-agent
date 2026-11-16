@@ -30,8 +30,7 @@ public class GameServer : MonoBehaviour
 
     private const string WsGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-    // ───────────── 生命週期(主執行緒)─────────────
-
+    // ───────────── Lifecycle (main thread) ─────────────
     private void Start()
     {
         Application.runInBackground = true;
@@ -69,7 +68,7 @@ public class GameServer : MonoBehaviour
             cmd.Tcs.TrySetResult(Error(null, "server_stopped", "Game server is shutting down."));
     }
 
-    // ───────────── 網路(背景執行緒,不可碰 Unity API,Debug.Log 除外)─────────────
+    // ───────────── Networking (background thread; no Unity API calls except Debug.Log)─────────────
 
     private async Task AcceptLoop(CancellationToken ct)
     {
@@ -89,7 +88,7 @@ public class GameServer : MonoBehaviour
 
     private async Task HandleClient(TcpClient client, CancellationToken ct)
     {
-        // 停止 Play 時關閉連線,避免卡在 ReadAsync
+        // Close the connection when Play stops to avoid hanging on ReadAsync
         using (ct.Register(() => { try { client.Close(); } catch { } }))
         {
             try
@@ -118,11 +117,11 @@ public class GameServer : MonoBehaviour
                         await WriteFrame(stream, 0xA, payload, ct);
                         continue;
                     }
-                    if (opcode != 0x1) continue;   // 只處理文字訊息
+                    if (opcode != 0x1) continue;   // Only deal with text
 
                     var cmd = new PendingCommand { Json = Encoding.UTF8.GetString(payload) };
                     _queue.Enqueue(cmd);
-                    string reply = await cmd.Tcs.Task;   // 等主執行緒處理完
+                    string reply = await cmd.Tcs.Task;   // Waiting for main thread finish
                     await WriteFrame(stream, 0x1, Encoding.UTF8.GetBytes(reply), ct);
                 }
             }
@@ -139,7 +138,7 @@ public class GameServer : MonoBehaviour
         }
     }
 
-    // ── WebSocket 握手 ──
+    // ── WebSocket handshake ──
     private static async Task<bool> Handshake(NetworkStream stream, CancellationToken ct)
     {
         var buf = new byte[4096];
@@ -175,7 +174,7 @@ public class GameServer : MonoBehaviour
         return true;
     }
 
-    // ── WebSocket 封包 ──
+    // ── WebSocket frame ──
     private static async Task<bool> ReadExact(NetworkStream s, byte[] buf, int count, CancellationToken ct)
     {
         int off = 0;
@@ -210,7 +209,7 @@ public class GameServer : MonoBehaviour
             len = 0;
             for (int i = 0; i < 8; i++) len = (len << 8) | e[i];
         }
-        if (len > 1000000) return null;   // 單一訊息上限 1 MB
+        if (len > 1000000) return null;   // Max message size: 1 MB
 
         var mask = new byte[4];
         if (masked && !await ReadExact(s, mask, 4, ct)) return null;
@@ -227,7 +226,7 @@ public class GameServer : MonoBehaviour
     {
         using (var ms = new MemoryStream())
         {
-            ms.WriteByte((byte)(0x80 | opcode));   // FIN + opcode,伺服器送出的封包不加 mask
+            ms.WriteByte((byte)(0x80 | opcode));   // FIN + opcode; server-sent frames are not masked
             int len = payload.Length;
             if (len < 126) ms.WriteByte((byte)len);
             else if (len <= 65535)
@@ -249,7 +248,7 @@ public class GameServer : MonoBehaviour
         }
     }
 
-    // ───────────── 指令處理(只在主執行緒呼叫,與先前相同)─────────────
+    // ───────────── Command handling (main thread only, unchanged)─────────────
 
     private string Execute(string json)
     {
@@ -321,11 +320,59 @@ public class GameServer : MonoBehaviour
             }
         }
 
-        view.DoReset(seed);
+        // Vision radius: if not given, fall back to the Inspector default so the previous run's setting doesn't linger
+        int radius = view.DefaultVisionRadius;
+        var rt = req["vision_radius"];
+        if (rt != null && rt.Type != JTokenType.Null)
+        {
+            if (rt.Type != JTokenType.Integer || (int)rt < 1 || (int)rt > 20)
+                return Error(id, "invalid_config", "vision_radius must be an integer between 1 and 20.");
+            radius = (int)rt;
+        }
+        view.Game.SetVisionRadius(radius);
+
+        var levelToken = req["level"];
+        bool isLevel = levelToken != null && levelToken.Type != JTokenType.Null;
+        if (isLevel)
+        {
+            var arr = levelToken as JArray;
+            if (arr == null) return Error(id, "invalid_level", "level must be an array of strings.");
+
+            int maxSteps = view.DefaultMaxSteps;
+            var mt = req["max_steps"];
+            if (mt != null && mt.Type != JTokenType.Null)
+            {
+                if (mt.Type != JTokenType.Integer)
+                    return Error(id, "invalid_config", "max_steps must be an integer.");
+                maxSteps = (int)mt;
+            }
+
+            var rows = new string[arr.Count];
+            for (int i = 0; i < arr.Count; i++)
+            {
+                if (arr[i].Type != JTokenType.String)
+                    return Error(id, "invalid_level", "level rows must be strings.");
+                rows[i] = (string)arr[i];
+            }
+
+            string err = view.LoadLevel(rows, maxSteps);
+            if (err != null) return Error(id, "invalid_level", err);
+        }
+        else
+        {
+            view.DoReset(seed);
+        }
+
         return Reply(id, true, new JObject
         {
             ["seed"] = seed,
             ["mode"] = view.Mode == ObservationMode.VisibleOnly ? "visible_only" : "explored",
+            ["level_loaded"] = isLevel,
+            ["config"] = new JObject
+            {
+                ["max_steps"] = view.Game.StepsLeft,   // Just reset, so this equals the step limit for this run
+                ["vision_radius"] = view.Game.VisionRadius
+            },
             ["observation"] = Obs()
         });
     }

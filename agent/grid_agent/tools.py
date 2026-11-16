@@ -48,7 +48,6 @@ TOOLS = [
 
 def execute_tool(client: GameClient, name: str, args: dict) -> ToolOutcome:
     """Execute a single tool call. Connection-level errors (GameError) are not caught and are handled by the caller, which decides whether to abort."""
-    """執行一次工具呼叫。連線層錯誤(GameError)不會被捕捉,由呼叫端決定是否中止。"""
     if name == "move":
         resp = client.move(args.get("direction"))
     elif name == "get_state":

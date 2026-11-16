@@ -16,6 +16,17 @@ public class GridView : MonoBehaviour
 
     public GridGame.Core.GridGame Game { get; private set; }
 
+
+    public int DefaultVisionRadius => visionRadius;
+    public int DefaultMaxSteps => maxSteps;
+
+    public string LoadLevel(string[] rows, int maxSteps)
+    {
+        string err = Game.LoadLevel(rows, maxSteps);
+        if (err == null) Refresh();
+        return err;
+    }
+
     public ObservationMode Mode
     {
         get => observationMode;

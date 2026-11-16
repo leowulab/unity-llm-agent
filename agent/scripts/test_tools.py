@@ -18,7 +18,7 @@ def main() -> None:
 
         show("get_state", execute_tool(c, "get_state", {}))
         show("move up", execute_tool(c, "move", {"direction": "up"}))
-        show("move left (撞牆,不該扣步數)", execute_tool(c, "move", {"direction": "left"}))
+        show("move left", execute_tool(c, "move", {"direction": "left"}))
         show("invalid direction", execute_tool(c, "move", {"direction": "jump"}))
         show("missing direction", execute_tool(c, "move", {}))
         show("unknown tool", execute_tool(c, "teleport", {}))

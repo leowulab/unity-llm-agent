@@ -9,8 +9,6 @@ from websockets.sync.client import connect
 
 class GameError(RuntimeError):
     """Connection or protocol-level errors (Unity not running, disconnection, timeout, response mismatch) """
-    """連線或通訊協定層的錯誤(Unity 沒開、斷線、逾時、回應對不上)。"""
-
 
 class GameClient:
     def __init__(self, url: str = "ws://127.0.0.1:8765", timeout: float = 10.0):
@@ -19,7 +17,7 @@ class GameClient:
         self._ws = None
         self._next_id = 0
 
-    # ── Connecting Manager / 連線管理──
+    # ── Connecting Manager
     def connect(self) -> "GameClient":
         try:
             self._ws = connect(self.url, open_timeout=self.timeout)
@@ -42,7 +40,7 @@ class GameClient:
     def __exit__(self, *exc) -> None:
         self.close()
 
-    # ── Low-Level calls / 底層呼叫 ──
+    # ── Low-Level calls
     def call(self, cmd: str, **fields: Any) -> dict:
         if self._ws is None:
             raise GameError("Not connected.")
@@ -64,15 +62,15 @@ class GameClient:
             raise GameError(f"Response id mismatch: sent {req['id']}, got {resp.get('id')}.")
         return resp
 
-    # ── High-level API calls / 高階 API ──
+    # ── High-level API calls
     def get_state(self) -> dict:
         return self.call("get_state")
 
     def move(self, direction: str | None) -> dict:
         return self.call("move", direction=direction)
 
-    def reset(self, seed: int | None = None, mode: str | None = None) -> dict:
-        resp = self.call("reset", seed=seed, mode=mode)
+    def reset(self, seed: int | None = None, mode: str | None = None, **config: Any) -> dict:
+        resp = self.call("reset", seed=seed, mode=mode, **config)
         if not resp.get("ok"):
             raise GameError(f"reset failed: [{resp.get('error')}] {resp.get('message')}")
         return resp
