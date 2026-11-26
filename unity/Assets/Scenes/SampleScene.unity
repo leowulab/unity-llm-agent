@@ -389,9 +389,12 @@ MonoBehaviour:
   height: 10
   maxSteps: 40
   seed: 125
-  visionRadius: 20
+  visionRadius: 2
   observationMode: 0
-  showFullMapDebug: 1
+  showFullMapDebug: 0
+  coin_sprite: {fileID: 3786344968888657496, guid: 6b6aaad8aacb8bf4c8f3554c195e590b, type: 3}
+  exit_sprite: {fileID: 1554172858458854221, guid: b8195860b34bc0c4d9d3bc02e670a098, type: 3}
+  character_sprite: {fileID: -5401299234911068866, guid: 2b03336513dd60f45b2367bc521cd604, type: 3}
 --- !u!4 &1017820009
 Transform:
   m_ObjectHideFlags: 0

@@ -14,3 +14,6 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 include = ["grid_agent*"]
+
+[project.optional-dependencies]
+analysis = ["pandas", "matplotlib"]

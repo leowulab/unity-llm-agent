@@ -36,6 +36,11 @@ public class GridView : MonoBehaviour
     private SpriteRenderer[,] _tileRenderers;
     private SpriteRenderer _playerRenderer;
 
+    // Sprite
+    [SerializeField] Sprite coin_sprite;
+    [SerializeField] Sprite exit_sprite;
+    [SerializeField] Sprite character_sprite;
+
     private void Start()
     {
         Game = new GridGame.Core.GridGame(width, height, maxSteps, seed, visionRadius);
@@ -51,8 +56,9 @@ public class GridView : MonoBehaviour
                 _tileRenderers[x, y] = CreateSquare($"Tile_{x}_{y}", x, y, 0);
 
         _playerRenderer = CreateSquare("Player", 0, 0, 1);
-        _playerRenderer.color = Color.cyan;
-        _playerRenderer.transform.localScale = Vector3.one * 0.6f;
+        _playerRenderer.color = Color.white;
+        _playerRenderer.transform.localScale = Vector3.one * 0.5f;
+        _playerRenderer.sprite = character_sprite;
 
         // Center the camera 
         Camera.main.transform.position = new Vector3(width / 2f - 0.5f, height / 2f - 0.5f, -10);
@@ -75,7 +81,21 @@ public class GridView : MonoBehaviour
         for (int x = 0; x < width; x++)
             for (int y = 0; y < height; y++)
             {
+                _tileRenderers[x, y].sprite = squareSprite;
+                _tileRenderers[x, y].transform.localScale = Vector3.one * 1f;
                 Color c = TileColor(Game.Tiles[x, y]);
+                if (c == Color.yellow)
+                {
+                    _tileRenderers[x, y].sprite = coin_sprite;
+                    _tileRenderers[x, y].transform.localScale = Vector3.one * 0.5f;
+                    c = Color.white;
+                }
+                if (c == Color.green)
+                {
+                    _tileRenderers[x, y].sprite = exit_sprite;
+                    _tileRenderers[x, y].transform.localScale = Vector3.one * 0.4f;
+                    c = Color.white;
+                }
                 if (!showFullMapDebug)
                 {
                     if (!Game.Explored[x, y])

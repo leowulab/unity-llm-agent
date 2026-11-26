@@ -16,7 +16,8 @@ def parse_map(rows: list[str]) -> dict[tuple[int, int], str]:
     return cells
 
 
-def shortest_path(cells, start, goal) -> list[str] | None:"""BFS. '#' and '?' are impassable. Returns a list of directions, or None if unreachable.""""""BFS。'#' 與 '?' 視為不可通行。回傳方向序列,不可達回傳 None。"""
+def shortest_path(cells, start, goal) -> list[str] | None:
+    """BFS. '#' and '?' are impassable. Returns a list of directions, or None if unreachable.""""""BFS。'#' 與 '?' 視為不可通行。回傳方向序列,不可達回傳 None。"""
     prev = {start: None}
     queue = deque([start])
     while queue:
@@ -53,3 +54,37 @@ def distances(cells, source) -> dict[tuple[int, int], int]:
             dist[nxt] = dist[cur] + 1
             queue.append(nxt)
     return dist
+
+def best_coins(cells, start, goal, budget) -> int:
+    """Max coins collectable within the step budget while still reaching the exit (subset DP, at most 16 coins)."""
+    coins = [p for p, ch in cells.items() if ch == "C"]
+    if len(coins) > 16:
+        return -1
+
+    # The exit can't be an intermediate cell: the game ends once you step on it
+    no_exit = {p: ("#" if ch == "E" else ch) for p, ch in cells.items()}
+    from_start = distances(no_exit, start)
+    from_coin = [distances(no_exit, c) for c in coins]
+    to_exit = distances(cells, goal)
+
+    n, INF = len(coins), 10**9
+    dp = [[INF] * n for _ in range(1 << n)]       # dp[mask][i]: min steps to collect the coins in mask, ending at coin i.
+    for i, c in enumerate(coins):
+        if c in from_start:
+            dp[1 << i][i] = from_start[c]
+
+    best = 0
+    for mask in range(1, 1 << n):
+        for i in range(n):
+            cur = dp[mask][i]
+            if cur >= INF:
+                continue
+            if coins[i] in to_exit and cur + to_exit[coins[i]] <= budget:
+                best = max(best, bin(mask).count("1"))
+            for j in range(n):
+                if mask >> j & 1:
+                    continue
+                d = from_coin[i].get(coins[j])
+                if d is not None and cur + d < dp[mask | (1 << j)][j]:
+                    dp[mask | (1 << j)][j] = cur + d
+    return best

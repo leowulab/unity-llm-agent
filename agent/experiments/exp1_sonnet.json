@@ -1,0 +1,11 @@
+{
+  "name": "exp1_models",
+  "models": ["claude-sonnet-5-5"],
+  "levels": "all",
+  "modes": ["visible_only"],
+  "factors": [1.5],
+  "hints": [true],
+  "trials": 5,
+  "max_turns": 80,
+  "vision_radius": 2
+}

@@ -1,0 +1,12 @@
+{
+  "name": "smoke",
+  "models": ["random", "claude-haiku-5-5"],
+  "levels": "all",
+  "modes": ["visible_only"],
+  "factors": [1.5],
+  "hints": [true],
+  "trials": 1,
+  "trials_by_model": {"random": 10},
+  "max_turns": 80,
+  "vision_radius": 2
+}
