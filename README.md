@@ -11,7 +11,7 @@
 
 </details> -->
 
-![Agent trajectories on the TR_gamble level](docs/images/exp1_paths_haiku_TR_gamble.png)
+![Agent trajectories on the all maps](docs/images/exp1_models_paths_claude-haiku-5-5.png)
 
 *Five runs of Claude Haiku 5.5 on one level (green solid = win, red dashed = loss). Yellow dots are coins, green is the exit, blue is the start.*
 
