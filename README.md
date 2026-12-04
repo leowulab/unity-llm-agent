@@ -173,4 +173,4 @@ unity-llm-agent/
 
 ---
 
-Built by leowulab · [GitHub](https://github.com/<your-username>) · [LinkedIn](https://www.linkedin.com/in/<your-profile>)
+Built by leowulab · [GitHub](https://github.com/leowulab) · [LinkedIn](https://www.linkedin.com/in/wukuanting-leo/)
